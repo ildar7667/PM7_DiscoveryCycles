@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Прототип: Прозрачная корзина</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f0f2f5;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .phone-frame {
+    width: 390px;
+    height: 844px;
+    background: #fff;
+    border-radius: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    overflow: hidden;
+    position: relative;
+    border: 10px solid #1a1a1a;
+  }
+  .screen {
+    display: none;
+    height: 100%;
+    flex-direction: column;
+    background: #fff;
+    overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+
+  /* Header */
+  .header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #1a73e8;
+    padding: 4px 8px;
+  }
+  .header h1 {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  /* Content */
+  .content {
+    flex: 1;
+    padding: 16px 20px;
+    padding-bottom: 200px;
+  }
+
+  /* Cart items */
+  .cart-item {
+    display: flex;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .cart-item-img {
+    width: 64px;
+    height: 64px;
+    background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+  .cart-item-info { flex: 1; }
+  .cart-item-title {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .cart-item-meta {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 6px;
+  }
+  .cart-item-price {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .qty-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .qty-btn {
+    width: 26px;
+    height: 26px;
+    border: 1px solid #ddd;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .qty-value { font-size: 14px; font-weight: 500; min-width: 20px; text-align: center; }
+
+  /* Promo block */
+  .promo-block {
+    margin-top: 16px;
+    padding: 14px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    border: 1px dashed #ccc;
+  }
+  .promo-label {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+  .promo-input-row {
+    display: flex;
+    gap: 8px;
+  }
+  .promo-input {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .promo-apply-btn {
+    padding: 10px 16px;
+    background: #1a73e8;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .promo-applied {
+    display: none;
+    padding: 12px 14px;
+    background: #e8f5e9;
+    border-radius: 10px;
+    color: #2e7d32;
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 10px;
+    align-items: center;
+    gap: 8px;
+  }
+  .promo-applied.show { display: flex; }
+
+  /* Summary block (sticky bottom) */
+  .summary {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    padding: 16px 20px 20px;
+    border-top: 1px solid #eee;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 6px;
+    color: #555;
+  }
+  .summary-row.discount { color: #2e7d32; }
+  .summary-row.delivery-note {
+    font-size: 11px;
+    color: #999;
+    font-style: italic;
+    margin-bottom: 10px;
+  }
+  .summary-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 10px 0;
+    border-top: 1px solid #eee;
+    margin-top: 4px;
+  }
+  .cta-btn {
+    width: 100%;
+    padding: 16px;
+    background: #1a73e8;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: transform 0.1s;
+  }
+  .cta-btn:active { transform: scale(0.98); }
+  .cta-btn.secondary {
+    background: #fff;
+    color: #1a73e8;
+    border: 1.5px solid #1a73e8;
+  }
+
+  /* Checkout form */
+  .form-section {
+    margin-bottom: 20px;
+  }
+  .form-section-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #1a1a1a;
+  }
+  .form-field {
+    margin-bottom: 10px;
+  }
+  .form-field label {
+    display: block;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 4px;
+  }
+  .form-field input, .form-field select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+  }
+  .delivery-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .delivery-option {
+    padding: 12px;
+    border: 1.5px solid #ddd;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+  }
+  .delivery-option.selected {
+    border-color: #1a73e8;
+    background: #e3f2fd;
+  }
+  .delivery-option-price {
+    font-weight: 600;
+    color: #1a73e8;
+  }
+
+  /* Inline summary on checkout */
+  .inline-summary {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .inline-summary .summary-row { font-size: 13px; margin-bottom: 4px; }
+  .inline-summary .summary-total { font-size: 16px; padding: 8px 0; }
+
+  /* Success screen */
+  .success-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+  }
+  .success-icon {
+    width: 80px;
+    height: 80px;
+    background: #e8f5e9;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 44px;
+    margin-bottom: 20px;
+  }
+  .success-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .success-subtitle {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 24px;
+  }
+  .success-details {
+    width: 100%;
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 24px;
+    text-align: left;
+  }
+  .success-details .summary-row { font-size: 13px; margin-bottom: 6px; }
+  .success-details .summary-total { font-size: 16px; padding: 8px 0; }
+
+  /* Loading overlay */
+  .loading-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .loading-overlay.show { display: flex; }
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid #e3f2fd;
+    border-top-color: #1a73e8;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; color: #555; }
+
+  /* Hint banner */
+  .hint-banner {
+    background: #e3f2fd;
+    color: #1a73e8;
+    padding: 10px 14px;
+    font-size: 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+
+  <!-- SCREEN 1: CART -->
+  <div class="screen active" id="screen-cart">
+    <div class="header">
+      <h1>Корзина · 2 товара</h1>
+    </div>
+    <div class="content">
+      <div class="cart-item">
+        <div class="cart-item-img">🧴</div>
+        <div class="cart-item-info">
+          <div class="cart-item-title">Увлажняющий крем для лица, 50 мл</div>
+          <div class="cart-item-meta">Артикул: 12847 · В наличии</div>
+          <div class="cart-item-price" id="item1-price">1 250 ₽</div>
+          <div class="qty-control">
+            <button class="qty-btn">−</button>
+            <span class="qty-value">1</span>
+            <button class="qty-btn">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="cart-item">
+        <div class="cart-item-img">🧼</div>
+        <div class="cart-item-info">
+          <div class="cart-item-title">Гель для умывания, 200 мл</div>
+          <div class="cart-item-meta">Артикул: 93821 · В наличии</div>
+          <div class="cart-item-price" id="item2-price">1 200 ₽</div>
+          <div class="qty-control">
+            <button class="qty-btn">−</button>
+            <span class="qty-value">1</span>
+            <button class="qty-btn">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="promo-block">
+        <div class="promo-label">Есть промокод? Примените его здесь</div>
+        <div class="promo-input-row">
+          <input type="text" class="promo-input" id="promo-input" placeholder="Введите промокод">
+          <button class="promo-apply-btn" onclick="applyPromo()">Применить</button>
+        </div>
+        <div class="promo-applied" id="promo-applied">
+          ✓ Промокод <b>SPRING250</b> применён. Ваша выгода: <b>&nbsp;250 ₽</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary sticky -->
+    <div class="summary">
+      <div class="summary-row">
+        <span>Товары (2)</span>
+        <span id="sum-items">2 450 ₽</span>
+      </div>
+      <div class="summary-row discount" id="sum-discount-row" style="display:none;">
+        <span>Скидка по промокоду</span>
+        <span id="sum-discount">−250 ₽</span>
+      </div>
+      <div class="summary-row">
+        <span>Доставка</span>
+        <span id="sum-delivery">~290 ₽</span>
+      </div>
+      <div class="summary-row delivery-note">
+        Точная стоимость рассчитается после ввода адреса
+      </div>
+      <div class="summary-total">
+        <span>Итого</span>
+        <span id="sum-total">2 740 ₽</span>
+      </div>
+      <button class="cta-btn" onclick="goToCheckout()">
+        Оформить за <span id="cta-total">2 740 ₽</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: CHECKOUT -->
+  <div class="screen" id="screen-checkout">
+    <div class="header">
+      <button class="back-btn" onclick="goTo('screen-cart')">‹</button>
+      <h1>Оформление заказа</h1>
+    </div>
+    <div class="content">
+      <div class="hint-banner">
+        ℹ️ Сумма и состав заказа такие же, как в корзине
+      </div>
+
+      <div class="inline-summary">
+        <div class="summary-row">
+          <span>Товары (2)</span>
+          <span id="co-items">2 450 ₽</span>
+        </div>
+        <div class="summary-row discount" id="co-discount-row" style="display:none;">
+          <span>Скидка</span>
+          <span id="co-discount">−250 ₽</span>
+        </div>
+        <div class="summary-row">
+          <span>Доставка</span>
+          <span id="co-delivery">290 ₽</span>
+        </div>
+        <div class="summary-total">
+          <span>Итого</span>
+          <span id="co-total">2 740 ₽</span>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Адрес доставки</div>
+        <div class="form-field">
+          <label>Город</label>
+          <input type="text" value="Москва" readonly>
+        </div>
+        <div class="form-field">
+          <label>Улица, дом, квартира</label>
+          <input type="text" placeholder="ул. Примерная, д. 1, кв. 10">
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Способ доставки</div>
+        <div class="delivery-options">
+          <div class="delivery-option selected" onclick="selectDelivery(this, 290)">
+            <div>
+              <div style="font-weight:500;">Курьером</div>
+              <div style="font-size:12px;color:#666;">Завтра, 10:00–14:00</div>
+            </div>
+            <div class="delivery-option-price">290 ₽</div>
+          </div>
+          <div class="delivery-option" onclick="selectDelivery(this, 0)">
+            <div>
+              <div style="font-weight:500;">Пункт выдачи</div>
+              <div style="font-size:12px;color:#666;">Завтра, с 10:00</div>
+            </div>
+            <div class="delivery-option-price">Бесплатно</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Оплата</div>
+        <div class="delivery-options">
+          <div class="delivery-option selected">
+            <div style="font-weight:500;">Картой онлайн</div>
+            <div style="font-size:12px;color:#666;">Visa, Mastercard, МИР</div>
+          </div>
+          <div class="delivery-option">
+            <div style="font-weight:500;">При получении</div>
+            <div style="font-size:12px;color:#666;">Наличными или картой</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-total">
+        <span>К оплате</span>
+        <span id="co-total-sticky">2 740 ₽</span>
+      </div>
+      <button class="cta-btn" onclick="confirmOrder()">Подтвердить заказ</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: SUCCESS -->
+  <div class="screen" id="screen-success">
+    <div class="header">
+      <button class="back-btn" onclick="goTo('screen-cart')">‹</button>
+      <h1>Заказ оформлен</h1>
+    </div>
+    <div class="success-content">
+      <div class="success-icon">✓</div>
+      <div class="success-title">Спасибо за заказ!</div>
+      <div class="success-subtitle">Заказ №A-284719 принят в обработку.<br>Мы отправим трек-номер на вашу почту.</div>
+      <div class="success-details">
+        <div class="summary-row">
+          <span>Товары</span>
+          <span id="s-items">2 450 ₽</span>
+        </div>
+        <div class="summary-row discount" id="s-discount-row" style="display:none;">
+          <span>Скидка</span>
+          <span id="s-discount">−250 ₽</span>
+        </div>
+        <div class="summary-row">
+          <span>Доставка</span>
+          <span id="s-delivery">290 ₽</span>
+        </div>
+        <div class="summary-total">
+          <span>Оплачено</span>
+          <span id="s-total">2 740 ₽</span>
+        </div>
+      </div>
+      <button class="cta-btn secondary" onclick="goTo('screen-cart')">Вернуться в каталог</button>
+    </div>
+  </div>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Рассчитываем доставку...</div>
+  </div>
+
+</div>
+
+<script>
+  let itemsTotal = 2450;
+  let discount = 0;
+  let delivery = 290;
+
+  function updateTotals() {
+    const total = itemsTotal - discount + delivery;
+    document.getElementById('sum-items').textContent = itemsTotal.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('sum-delivery').textContent = '~' + delivery + ' ₽';
+    document.getElementById('sum-total').textContent = total.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('cta-total').textContent = total.toLocaleString('ru-RU') + ' ₽';
+
+    const discountRow = document.getElementById('sum-discount-row');
+    if (discount > 0) {
+      discountRow.style.display = 'flex';
+      document.getElementById('sum-discount').textContent = '−' + discount + ' ₽';
+    } else {
+      discountRow.style.display = 'none';
+    }
+
+    // sync to checkout
+    document.getElementById('co-items').textContent = itemsTotal.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('co-delivery').textContent = delivery + ' ₽';
+    document.getElementById('co-total').textContent = total.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('co-total-sticky').textContent = total.toLocaleString('ru-RU') + ' ₽';
+
+    const coDiscountRow = document.getElementById('co-discount-row');
+    if (discount > 0) {
+      coDiscountRow.style.display = 'flex';
+      document.getElementById('co-discount').textContent = '−' + discount + ' ₽';
+    } else {
+      coDiscountRow.style.display = 'none';
+    }
+
+    // sync to success
+    document.getElementById('s-items').textContent = itemsTotal.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('s-delivery').textContent = delivery + ' ₽';
+    document.getElementById('s-total').textContent = total.toLocaleString('ru-RU') + ' ₽';
+    const sDiscountRow = document.getElementById('s-discount-row');
+    if (discount > 0) {
+      sDiscountRow.style.display = 'flex';
+      document.getElementById('s-discount').textContent = '−' + discount + ' ₽';
+    } else {
+      sDiscountRow.style.display = 'none';
+    }
+  }
+
+  function applyPromo() {
+    const input = document.getElementById('promo-input');
+    const code = input.value.trim().toUpperCase();
+    if (code === 'SPRING250' || code.length > 0) {
+      showLoading('Применяем промокод...', () => {
+        discount = 250;
+        document.getElementById('promo-applied').classList.add('show');
+        updateTotals();
+      });
+    }
+  }
+
+  function showLoading(text, callback) {
+    const overlay = document.getElementById('loading');
+    overlay.querySelector('.loading-text').textContent = text;
+    overlay.classList.add('show');
+    setTimeout(() => {
+      overlay.classList.remove('show');
+      if (callback) callback();
+    }, 900);
+  }
+
+  function goTo(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+  }
+
+  function goToCheckout() {
+    showLoading('Рассчитываем доставку...', () => {
+      goTo('screen-checkout');
+    });
+  }
+
+  function confirmOrder() {
+    showLoading('Оформляем заказ...', () => {
+      goTo('screen-success');
+    });
+  }
+
+  function selectDelivery(el, price) {
+    document.querySelectorAll('.delivery-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    delivery = price;
+    updateTotals();
+  }
+
+  // init
+  updateTotals();
+</script>
+
+</body>
+</html>
